@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>语音播报</title>
+  <style>
+    body { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; text-align: center; padding: 40px 20px; background: #f8f9fa; }
+    .box { max-width: 400px; margin: 0 auto; background: white; border-radius: 16px; padding: 30px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+    h2 { color: #1a73e8; margin: 0 0 15px; font-size: 24px; }
+    #text { min-height: 60px; line-height: 1.6; margin: 15px 0; padding: 12px; background: #f1f8ff; border-radius: 8px; font-size: 16px; word-break: break-all; }
+    .btn { background: #1a73e8; color: white; border: none; padding: 12px 30px; border-radius: 8px; font-size: 16px; cursor: pointer; margin-top: 15px; }
+    .btn:hover { background: #0d5bbd; }
+    .status { color: #d32f2f; margin-top: 10px; font-size: 14px; }
+    .footer { margin-top: 20px; color: #666; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>🔊 语音播报中</h2>
+    <div id="text">加载中...</div>
+    <button class="btn" onclick="window.close()">播报完成，关闭窗口</button>
+    <div id="status" class="status"></div>
+  </div>
+  <div class="footer">简道云语音播报 · 由Gitee Pages托管</div>
+  <script>
+    // 获取URL参数
+    const params = new URLSearchParams(location.search);
+    const rawText = params.get('text') || '测试内容';
+    const text = decodeURIComponent(rawText);
+    document.getElementById('text').innerText = text;
+    
+    // 检查浏览器支持
+    if (!('speechSynthesis' in window)) {
+      document.getElementById('status').innerText = '❌ 浏览器不支持语音播报（请用简道云APP打开）';
+      alert('请在简道云APP内使用此功能');
+      return;
+    }
+    
+    // 创建播报对象
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'zh-CN';
+    utterance.rate = 1.0; // 语速
+    utterance.volume = 1.0; // 音量
+    
+    // 智能匹配中文语音（兼容国产浏览器）
+    const loadVoices = () => {
+      const voices = window.speechSynthesis.getVoices();
+      const cnVoice = voices.find(v => 
+        v.lang.includes('zh-CN') || 
+        v.name.includes('Chinese') || 
+        v.name.includes('普通话') || 
+        v.name.includes('Microsoft')
+      );
+      if (cnVoice) utterance.voice = cnVoice;
+      window.speechSynthesis.speak(utterance);
+    };
+    
+    // 延迟加载语音列表（关键！）
+    if (window.speechSynthesis.onvoiceschanged !== undefined) {
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+    setTimeout(loadVoices, 100);
+    
+    // 错误处理
+    utterance.onerror = (e) => {
+      const msg = '⚠️ 播报失败：请检查是否允许浏览器发声';
+      document.getElementById('status').innerText = msg;
+      console.error('语音播报错误:', e);
+    };
+    
+    utterance.onend = () => {
+      console.log('✅ 播报完成');
+    };
+  </script>
+</body>
+</html>
